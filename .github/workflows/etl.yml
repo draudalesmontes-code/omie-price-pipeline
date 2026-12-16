@@ -36,6 +36,9 @@ jobs:
       - name: Load to Azure Blob
         env:
           AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
+        run: |
+          echo "length: ${#AZURE_STORAGE_CONNECTION_STRING}"
+          echo "starts with: ${AZURE_STORAGE_CONNECTION_STRING:0:24}"
         run: python src/load.py
       - name: Commit new data
         run: |
