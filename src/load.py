@@ -10,7 +10,7 @@ def  upload_folder(container, local_dir: Path, prefix:str) -> None:
     for path in sorted(local_dir.glob("*.csv")):
         blob_name = f"{prefix}/{path.name}"
         with open(path,"rb") as f:
-            container.upload_blob(blob_name,f,overwrite=False)
+            container.upload_blob(blob_name,f,overwrite=True)
         print(f"uploaded {blob_name}")
 
 

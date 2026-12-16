@@ -52,7 +52,7 @@ def validate(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 def main() -> None:
     CLEAN_DIR.mkdir(parents=True,exist_ok=True)
     REJECT_DIR.mkdir(parents=True, exist_ok=True)
-    df = pd.concat([parse_file(p) for p in sorted(RAW_DIR.glob("marginalpdbc_*.1"))], ignore_index=True)
+    df = pd.concat([parse_file(p) for p in sorted(RAW_DIR.glob("marginalpdbc_*.csv"))], ignore_index=True)
     df = add_timestamp(df)
 
     for d, n in df.groupby("delivery_date").size().items():

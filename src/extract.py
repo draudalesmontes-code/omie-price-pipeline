@@ -5,11 +5,11 @@ from pathlib import Path
 import requests
 
 URL = ("https://www.omie.es/es/file-download?parents%5B0%5D=marginalpdbc"
-       "&filename=marginalpdbc_{d:%Y%m%d}.csv")
+       "&filename=marginalpdbc_{d:%Y%m%d}.1")
 RAW_DIR = Path("data/raw")
 
 def download_day(d: date) -> Path:
-    out = RAW_DIR / f"marginalpdbc_{d:%Y%m%d}.1"
+    out = RAW_DIR / f"marginalpdbc_{d:%Y%m%d}.csv"
     if out.exists():
         print(f"skip {d}")
         return out
