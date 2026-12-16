@@ -49,11 +49,22 @@ def validate(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     return clean, rejects
 
 
+def missing_dates(df: pd.DataFrame, start, end) -> list:
+    """Dates between start and end (inclusive) with no rows in df."""
+    expected = set(pd.date_range(start, end, freq="D").date)
+    present = set(df["delivery_date"])
+    return sorted(expected - present)
+
+
 def main() -> None:
     CLEAN_DIR.mkdir(parents=True,exist_ok=True)
     REJECT_DIR.mkdir(parents=True, exist_ok=True)
     df = pd.concat([parse_file(p) for p in sorted(RAW_DIR.glob("marginalpdbc_*.csv"))], ignore_index=True)
     df = add_timestamp(df)
+
+    gaps = missing_dates(df, df["delivery_date"].min(), df["delivery_date"].max())
+    if gaps:
+        print(f"WARNING missing dates: {gaps}")
 
     for d, n in df.groupby("delivery_date").size().items():
         exp = expected_periods(pd.Timestamp(d))

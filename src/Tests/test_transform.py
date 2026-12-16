@@ -1,7 +1,9 @@
+from datetime import date
+
 import pandas as pd
 import pytest
 
-from transform import add_timestamp, expected_periods, parse_file, validate
+from transform import add_timestamp, expected_periods, missing_dates, parse_file, validate
 
 
 # ---------- helpers ----------
@@ -52,3 +54,13 @@ def test_validate_rejects_out_of_range():
 def test_validate_rejects_both_duplicates():
     clean, rejects = validate(make_prices([3, 3], [210.0, 210.0]))
     assert len(rejects) == 2
+
+
+def test_missing_dates_finds_gap():
+    df = pd.DataFrame({"delivery_date": [date(2026, 12, 15), date(2026, 12, 17)]})
+    assert missing_dates(df, "2026-12-15", "2026-12-17") == [date(2026, 12, 16)]
+
+
+def test_missing_dates_empty_when_complete():
+    df = pd.DataFrame({"delivery_date": [date(2026, 12, 15), date(2026, 12, 16)]})
+    assert missing_dates(df, "2026-12-15", "2026-12-16") == []

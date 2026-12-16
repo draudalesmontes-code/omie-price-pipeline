@@ -29,10 +29,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Extract tomorrow's day-ahead prices
+      - name: Extract last 7 days through tomorrow (fills any missed day)
         run: |
-          D=$(date -u -d "tomorrow" +%F)
-          python src/extract.py "$D" "$D"
+          START=$(date -u -d "7 days ago" +%F)
+          END=$(date -u -d "tomorrow" +%F)
+          python src/extract.py "$START" "$END"
       - run: python src/transform.py
       - name: Check secret is set
         env:
