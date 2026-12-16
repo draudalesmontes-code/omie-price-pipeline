@@ -5,7 +5,7 @@ from pathlib import Path
 import requests
 
 URL = ("https://www.omie.es/es/file-download?parents%5B0%5D=marginalpdbc"
-       "&filename=marginalpdbc_{d:%Y%m%d}.1")
+       "&filename=marginalpdbc_{d:%Y%m%d}.csv")
 RAW_DIR = Path("data/raw")
 
 def download_day(d: date) -> Path:

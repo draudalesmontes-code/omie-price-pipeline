@@ -18,8 +18,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: pytest -q
 
-
-etl:
+  etl:
     needs: test
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
