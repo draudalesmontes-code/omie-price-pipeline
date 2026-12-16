@@ -33,15 +33,15 @@ jobs:
           D=$(date -u -d "tomorrow" +%F)
           python src/extract.py "$D" "$D"
       - run: python src/transform.py
-      - name: Load to Azure Blob
-        env:
-          AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
       - name: Check secret is set
         env:
           AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
         run: |
           echo "length: ${#AZURE_STORAGE_CONNECTION_STRING}"
           echo "starts with: ${AZURE_STORAGE_CONNECTION_STRING:0:24}"
+      - name: Load to Azure Blob
+        env:
+          AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
         run: python src/load.py
       - name: Commit new data
         run: |
