@@ -3,7 +3,8 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from transform import add_timestamp, expected_periods, missing_dates, parse_file, validate
+from transform import (add_timestamp, expected_periods, missing_dates, parse_file,
+                       quality_problems, validate)
 
 
 # ---------- helpers ----------
@@ -64,3 +65,33 @@ def test_missing_dates_finds_gap():
 def test_missing_dates_empty_when_complete():
     df = pd.DataFrame({"delivery_date": [date(2026, 12, 15), date(2026, 12, 16)]})
     assert missing_dates(df, "2026-12-15", "2026-12-16") == []
+
+
+# ---------- period range + quality gate ----------
+def test_validate_rejects_period_past_end_of_day():
+    clean, rejects = validate(make_prices([96, 97], [200.0, 200.0]))
+    assert list(clean["period"]) == [96]
+    assert rejects.iloc[0]["reason"] == "bad_period;"
+
+
+def test_validate_rejects_period_zero():
+    clean, rejects = validate(make_prices([0, 1], [200.0, 200.0]))
+    assert list(clean["period"]) == [1]
+
+
+def test_quality_gate_passes_complete_day():
+    df = make_prices(list(range(1, 97)), [200.0] * 96)
+    clean, rejects = validate(df)
+    assert quality_problems(df, rejects) == []
+
+
+def test_quality_gate_flags_short_day():
+    df = make_prices(list(range(1, 96)), [200.0] * 95)
+    clean, rejects = validate(df)
+    assert quality_problems(df, rejects) == ["2026-12-10: 95 rows, expected 96"]
+
+
+def test_quality_gate_flags_rejects():
+    df = make_prices(list(range(1, 97)), [200.0] * 95 + [9999.0])
+    clean, rejects = validate(df)
+    assert any("rejected rows" in p for p in quality_problems(df, rejects))

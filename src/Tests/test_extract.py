@@ -45,3 +45,20 @@ def test_extract_skips_existing_file(fake_get, tmp_path):
     calls = fake_get("MARGINALPDBC;\n")
     extract.download_day(date(2026, 12, 10))
     assert calls == []         
+
+
+# ---------- CLI ----------
+def test_main_single_day_defaults_end_to_start(fake_get):
+    calls = fake_get("MARGINALPDBC;\n")
+    assert extract.main(["2026-12-10"]) == 0
+    assert len(calls) == 1
+
+
+def test_main_keeps_going_after_a_bad_day_and_fails(monkeypatch, tmp_path):
+    monkeypatch.setattr(extract, "RAW_DIR", tmp_path)
+    def fake(url, timeout):
+        return FakeResponse("<html>not yet</html>" if "20261211" in url else "MARGINALPDBC;\n")
+    monkeypatch.setattr(extract.requests, "get", fake)
+    assert extract.main(["2026-12-10", "2026-12-12"]) == 1
+    assert sorted(f.name for f in tmp_path.iterdir()) == [
+        "marginalpdbc_20261210.csv", "marginalpdbc_20261212.csv"]

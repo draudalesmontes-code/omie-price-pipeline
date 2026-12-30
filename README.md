@@ -28,7 +28,9 @@ Each OMIE file holds one delivery day of 15-minute periods (96 on a normal day, 
 | `delivery_start` | start of the period, `Europe/Madrid` with UTC offset |
 | `delivery_date` | delivery day |
 
-Rows go to `data/rejects/rejects.csv` with a `reason` when a price is missing, a price is outside −500 to 4000 €/MWh, or the same day and period appear twice. `transform.py` also prints a row-count check for every day and warns about missing dates.
+Rows go to `data/rejects/rejects.csv` with a `reason` when a price is missing, a price is outside −500 to 4000 €/MWh, the same day and period appear twice, or the period number doesn't exist on that day (for example period 97 on a 96-period day).
+
+After writing its outputs, `transform.py` runs a quality gate. It exits with an error, so nothing is uploaded, if any day between the first and last is missing, any day has the wrong number of periods, or any row was rejected.
 
 ## Run locally
 
@@ -38,7 +40,7 @@ Requires Python 3.12 or newer.
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-python src/extract.py 2026-12-01 2026-12-15   # inclusive date range
+python src/extract.py 2026-12-01 2026-12-15   # inclusive range; one date for a single day
 python src/transform.py
 python src/load.py                             # needs .env, see below
 python -m pytest -q
@@ -57,7 +59,7 @@ Uploads overwrite existing blobs, so reruns are safe.
 [`.github/workflows/etl.yml`](.github/workflows/etl.yml) has two jobs:
 
 - **test** runs `pytest` on every push.
-- **etl** runs daily at 13:15 UTC (after OMIE publishes the next day's prices) and on manual dispatch. It downloads every day from 7 days ago through tomorrow, so a missed day is filled on the next run, then transforms, uploads to Azure and commits any new data back to `main`.
+- **etl** runs daily at 13:15 UTC (after OMIE publishes the next day's prices) and on manual dispatch. It downloads every day from 7 days ago through tomorrow, so a missed day is filled on the next run, then transforms, uploads to Azure and commits any new data back to `main`. If a download fails or the quality gate fails, the job stops before anything is uploaded or committed.
 
 The `etl` job reads `AZURE_STORAGE_CONNECTION_STRING` from the `OMEI-ENV` environment secrets.
 

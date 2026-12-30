@@ -1,4 +1,6 @@
+import sys
 from pathlib import Path
+
 import pandas as pd
 
 
@@ -34,8 +36,10 @@ def validate(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     missing_pt = df["price_pt"].isna()
     out_of_range = ~df["price_es"].between(MIN_PRICE, MAX_PRICE) | ~df["price_pt"].between(MIN_PRICE, MAX_PRICE)
     duplicate = df.duplicated(["delivery_date","period"], keep=False)
+    max_period = df["delivery_date"].map(lambda d: expected_periods(pd.Timestamp(d)))
+    bad_period = ~df["period"].between(1, max_period)
 
-    bad = missing_es | missing_pt | out_of_range | duplicate
+    bad = missing_es | missing_pt | out_of_range | duplicate | bad_period
 
     df = df.copy()
     df["reason"] = ""
@@ -43,6 +47,7 @@ def validate(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     df.loc[missing_pt,   "reason"] += "missing_pt;"
     df.loc[out_of_range, "reason"] += "out_of_range;"
     df.loc[duplicate,    "reason"] += "duplicate;"
+    df.loc[bad_period,   "reason"] += "bad_period;"
 
     clean   = df[~bad].drop(columns="reason") 
     rejects = df[bad] 
@@ -56,25 +61,39 @@ def missing_dates(df: pd.DataFrame, start, end) -> list:
     return sorted(expected - present)
 
 
+def quality_problems(df: pd.DataFrame, rejects: pd.DataFrame) -> list[str]:
+    """Reasons the run must stop before loading. Empty list means the data can ship."""
+    problems = []
+    gaps = missing_dates(df, df["delivery_date"].min(), df["delivery_date"].max())
+    if gaps:
+        problems.append(f"missing dates: {[str(d) for d in gaps]}")
+    for d, n in df.groupby("delivery_date").size().items():
+        exp = expected_periods(pd.Timestamp(d))
+        if n != exp:
+            problems.append(f"{d}: {n} rows, expected {exp}")
+    if len(rejects):
+        problems.append(f"{len(rejects)} rejected rows, see {REJECT_DIR / 'rejects.csv'}")
+    return problems
+
+
 def main() -> None:
     CLEAN_DIR.mkdir(parents=True,exist_ok=True)
     REJECT_DIR.mkdir(parents=True, exist_ok=True)
     df = pd.concat([parse_file(p) for p in sorted(RAW_DIR.glob("marginalpdbc_*.csv"))], ignore_index=True)
     df = add_timestamp(df)
 
-    gaps = missing_dates(df, df["delivery_date"].min(), df["delivery_date"].max())
-    if gaps:
-        print(f"WARNING missing dates: {gaps}")
-
-    for d, n in df.groupby("delivery_date").size().items():
-        exp = expected_periods(pd.Timestamp(d))
-        status = "OK" if n == exp else "MISMATCH"
-        print(f"{d}: {n} rows, expected {exp} {status}")
-
     clean, rejects = validate(df)
     clean.to_csv(CLEAN_DIR / "prices.csv", index=False)
     rejects.to_csv(REJECT_DIR / "rejects.csv", index=False)
     print(f"clean={len(clean)} rejects={len(rejects)}")
+
+    problems = quality_problems(df, rejects)
+    if problems:
+        print("QUALITY GATE FAILED, not loading:")
+        for p in problems:
+            print(f"  - {p}")
+        sys.exit(1)
+    print("quality gate passed")
 
 
 

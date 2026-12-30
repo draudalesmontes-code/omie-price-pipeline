@@ -1,3 +1,4 @@
+import argparse
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -23,12 +24,33 @@ def download_day(d: date) -> Path:
 
 
 
-def main(start: str, last: str):
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Download OMIE day-ahead marginal price files. Days already on disk are skipped.")
+    parser.add_argument("start", type=date.fromisoformat, help="first day, YYYY-MM-DD")
+    parser.add_argument("end", type=date.fromisoformat, nargs="?",
+                        help="last day, inclusive (default: same as start)")
+    args = parser.parse_args(argv)
+    end = args.end or args.start
+    if end < args.start:
+        parser.error("end is before start")
+
     RAW_DIR.mkdir(parents=True, exist_ok=True)
-    d, last = date.fromisoformat(start), date.fromisoformat(last)
-    while d <= last:
-        download_day(d)
+    failed = []
+    d = args.start
+    while d <= end:
+        try:
+            download_day(d)
+        except Exception as e:
+            print(f"FAILED {d}: {e}")
+            failed.append(d)
         d += timedelta(days=1)
 
+    if failed:
+        print(f"{len(failed)} day(s) failed: {', '.join(map(str, failed))}")
+        return 1
+    return 0
+
+
 if __name__ == "__main__":
-    main(sys.argv[1],sys.argv[2])
+    sys.exit(main())

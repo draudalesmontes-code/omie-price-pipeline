@@ -35,12 +35,6 @@ jobs:
           END=$(date -u -d "tomorrow" +%F)
           python src/extract.py "$START" "$END"
       - run: python src/transform.py
-      - name: Check secret is set
-        env:
-          AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
-        run: |
-          echo "length: ${#AZURE_STORAGE_CONNECTION_STRING}"
-          echo "starts with: ${AZURE_STORAGE_CONNECTION_STRING:0:24}"
       - name: Load to Azure Blob
         env:
           AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
