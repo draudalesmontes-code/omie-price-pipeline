@@ -95,3 +95,16 @@ def test_quality_gate_flags_rejects():
     df = make_prices(list(range(1, 97)), [200.0] * 95 + [9999.0])
     clean, rejects = validate(df)
     assert any("rejected rows" in p for p in quality_problems(df, rejects))
+
+
+def test_quality_gate_catches_period_1_swapped_for_97():
+    """The audit's scenario: a full day where period 1 was replaced by 97."""
+    df = make_prices(list(range(2, 97)) + [97], [200.0] * 96)
+    clean, rejects = validate(df)
+    assert list(rejects["period"]) == [97]
+    assert quality_problems(df, rejects)
+
+
+def test_validate_accepts_price_at_current_floor():
+    clean, rejects = validate(make_prices([1, 2], [-600.0, -600.1]))
+    assert list(clean["period"]) == [1]

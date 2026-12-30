@@ -6,7 +6,10 @@ import pandas as pd
 
 RAW_DIR, CLEAN_DIR, REJECT_DIR = Path("data/raw"), Path("data/clean"), Path("data/rejects")
 TZ = "Europe/Madrid"
-MIN_PRICE, MAX_PRICE = -500, 4000 
+# SDAC harmonised clearing price limits, EUR/MWh. The floor moved from -500 to -600
+# for delivery from 2026-05-29 (ACER HMMCP mechanism) and can move again; if it does,
+# rejected rows will stop the pipeline at the quality gate rather than pass silently.
+MIN_PRICE, MAX_PRICE = -600, 4000
 
 
 def parse_file(path:Path) ->pd.DataFrame:

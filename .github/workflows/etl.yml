@@ -29,11 +29,13 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Extract last 7 days through tomorrow (fills any missed day)
+      - name: Extract last 7 days through tomorrow (fills gaps, picks up corrections)
+        id: extract
+        continue-on-error: true
         run: |
           START=$(date -u -d "7 days ago" +%F)
           END=$(date -u -d "tomorrow" +%F)
-          python src/extract.py "$START" "$END"
+          python src/extract.py --refresh "$START" "$END"
       - run: python src/transform.py
       - name: Load to Azure Blob
         env:
@@ -46,3 +48,8 @@ jobs:
           git add data/
           git diff --cached --quiet || git commit -m "data: OMIE $(date -u +%F)"
           git push
+      - name: Fail the run if any day failed to download
+        if: steps.extract.outcome == 'failure'
+        run: |
+          echo "One or more days failed to download; see the extract step. Good days were loaded."
+          exit 1

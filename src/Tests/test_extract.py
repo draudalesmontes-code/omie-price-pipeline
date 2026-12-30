@@ -62,3 +62,21 @@ def test_main_keeps_going_after_a_bad_day_and_fails(monkeypatch, tmp_path):
     assert extract.main(["2026-12-10", "2026-12-12"]) == 1
     assert sorted(f.name for f in tmp_path.iterdir()) == [
         "marginalpdbc_20261210.csv", "marginalpdbc_20261212.csv"]
+
+
+# ---------- corrections ----------
+def test_refresh_replaces_corrected_file(fake_get, tmp_path):
+    f = tmp_path / "marginalpdbc_20261210.csv"
+    f.write_text("MARGINALPDBC;\nold\n")
+    fake_get("MARGINALPDBC;\nnew\n")
+    extract.download_day(date(2026, 12, 10), refresh=True)
+    assert f.read_text() == "MARGINALPDBC;\nnew\n"
+
+
+def test_refresh_keeps_good_file_when_omie_returns_error(fake_get, tmp_path):
+    f = tmp_path / "marginalpdbc_20261210.csv"
+    f.write_text("MARGINALPDBC;\ngood\n")
+    fake_get("<html>down</html>")
+    with pytest.raises(ValueError):
+        extract.download_day(date(2026, 12, 10), refresh=True)
+    assert f.read_text() == "MARGINALPDBC;\ngood\n"
